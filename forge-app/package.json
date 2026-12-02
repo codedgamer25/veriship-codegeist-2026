@@ -1,0 +1,20 @@
+{
+  "name": "veriship-forge-app",
+  "version": "1.0.0",
+  "description": "VeriShip — Audit-ready change control, Teamwork Graph compliance context, and Rovo/MCP release gates for Atlassian Forge (Codegeist 2026).",
+  "private": true,
+  "scripts": {
+    "build:ui": "node -e \"const {execSync}=require('child_process'); const fs=require('fs'); execSync('npm run build',{cwd:'..',stdio:'inherit'}); fs.rmSync('static/dist',{recursive:true,force:true}); fs.cpSync('../dist','static/dist',{recursive:true});\"",
+    "lint": "forge lint",
+    "deploy": "forge deploy",
+    "install:demo": "forge install --demo-site"
+  },
+  "dependencies": {
+    "@forge/api": "^6.0.0",
+    "@forge/kvs": "^1.0.0",
+    "@forge/resolver": "^1.6.11"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}

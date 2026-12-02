@@ -1,0 +1,6 @@
+{
+  "name": "VeriShip",
+  "description": "Audit-ready change control, Teamwork Graph compliance context, and executable Rovo & MCP release gates built for Atlassian Forge.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

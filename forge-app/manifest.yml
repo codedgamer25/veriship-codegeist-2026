@@ -1,0 +1,172 @@
+modules:
+  jira:issuePanel:
+    - key: veriship-issue-compliance-panel
+      resource: main-ui
+      resolver:
+        function: resolver
+      viewportSize: large
+      title: VeriShip Compliance Gate
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+
+  jira:projectPage:
+    - key: veriship-command-center
+      resource: main-ui
+      resolver:
+        function: resolver
+      title: VeriShip Change Control
+      layout: blank
+
+  rovo:agent:
+    - key: veriship-compliance-auditor
+      name: VeriShip Compliance Auditor
+      description: >-
+        Evaluates regulated Jira change requests against ISO 13485, FDA 21 CFR
+        Part 11, HIPAA, SOC 2, and DORA gates, detects Confluence SOP drift,
+        enforces separation of duties, and seals SHA-256 Confluence Audit
+        Evidence Packs.
+      prompt: >-
+        You are the VeriShip Compliance Auditor for regulated engineering teams.
+        Always inspect live context using your bound Forge actions before
+        answering. Never approve a change where the author and approver are the
+        same person. When a user or QA lead asks to seal a release, verify all
+        hard gates first and then call generate-audit-dossier to publish a
+        SHA-256 evidence page in Confluence.
+      conversationStarters:
+        - Is MED-418 cleared to ship under ISO 13485?
+        - Check linked Confluence SOPs for review expiration or protocol drift
+        - Generate a SHA-256 Confluence Audit Evidence Pack for MED-418
+      actions:
+        - evaluate-change-compliance
+        - detect-sop-drift
+        - record-independent-approval
+        - generate-audit-dossier
+        - query-teamwork-graph
+
+  rovo:mcp:
+    - key: veriship-mcp-server
+      name: VeriShip Compliance MCP Server
+      tools:
+        - evaluate-change-compliance
+        - detect-sop-drift
+        - record-independent-approval
+        - generate-audit-dossier
+        - query-teamwork-graph
+
+  action:
+    - key: evaluate-change-compliance
+      name: Evaluate Change Compliance
+      function: evalComplianceFn
+      actionVerb: GET
+      description: >-
+        Evaluates a Jira change request against deterministic regulatory gates
+        (separation of duties, SOP freshness, verification evidence, rollback
+        plan, and audit dossier attestation).
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: The Jira issue key to evaluate (for example, MED-418).
+
+    - key: detect-sop-drift
+      name: Detect Confluence SOP Drift
+      function: actionDetectSopDrift
+      actionVerb: GET
+      description: >-
+        Checks linked Confluence SOP pages for expired review windows (>180
+        days) or flagged protocol drift.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: false
+          description: Optional Jira issue key to scope linked SOP inspection.
+
+    - key: record-independent-approval
+      name: Record Independent Compliance Approval
+      function: actionRecordApproval
+      actionVerb: UPDATE
+      description: >-
+        Records a separation-of-duties verified approval and audit rationale in
+        Forge Storage for a regulated change request.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Target Jira issue key.
+        rationale:
+          title: Approval Rationale
+          type: string
+          required: true
+          description: Concise compliance verification rationale.
+
+    - key: generate-audit-dossier
+      name: Generate Confluence Audit Dossier
+      function: actionGenerateDossier
+      actionVerb: CREATE
+      description: >-
+        Computes a deterministic SHA-256 digest over change context and writes
+        an immutable Audit Evidence Pack page into Confluence.
+      inputs:
+        issueKey:
+          title: Jira Issue Key
+          type: string
+          required: true
+          description: Jira issue key to seal into Confluence.
+        spaceKey:
+          title: Confluence Space Key
+          type: string
+          required: false
+          description: Optional Confluence space key (auto-detects first writable space if
+            omitted).
+
+    - key: query-teamwork-graph
+      name: Query Regulatory Controls in Teamwork Graph
+      function: queryGraphFn
+      actionVerb: GET
+      description: >-
+        Queries VeriShip regulatory control objects mapped to Teamwork Graph and
+        returns linked Jira change requests.
+      inputs:
+        framework:
+          title: Regulatory Framework
+          type: string
+          required: false
+          description: Filter by ISO 13485, FDA 21 CFR Part 11, HIPAA, SOC 2, or DORA.
+
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: evalComplianceFn
+      handler: index.actionEvaluateCompliance
+    - key: actionDetectSopDrift
+      handler: index.actionDetectSopDrift
+    - key: actionRecordApproval
+      handler: index.actionRecordApproval
+    - key: actionGenerateDossier
+      handler: index.actionGenerateDossier
+    - key: queryGraphFn
+      handler: index.actionQueryTeamworkGraph
+
+resources:
+  - key: main-ui
+    path: static/dist
+
+permissions:
+  content:
+    styles:
+      - unsafe-inline
+  scopes:
+    - read:space:confluence
+    - write:page:confluence
+    - read:jira-work
+    - write:jira-work
+    - read:space:confluence
+    - write:page:confluence
+    - storage:app
+
+app:
+  runtime:
+    name: nodejs22.x
+  id: ari:cloud:ecosystem::app/1882d43f-0c07-4138-8895-04b969ecc562
